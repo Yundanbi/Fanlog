@@ -17,7 +17,7 @@ export default async function DiaryPage() {
   return (
     <div style={{ padding: '56px 20px 24px' }}>
       <div className="flex items-center justify-between mb-6">
-        <span className="font-unbounded font-black text-white" style={{ fontSize: 22, letterSpacing: '.04em' }}>
+        <span className="font-unbounded font-black text-white" style={{ fontSize: 18, letterSpacing: '.04em' }}>
           MY LOG
         </span>
         <Link
@@ -108,7 +108,7 @@ function TicketCard({ entry }: { entry: DiaryEntry }) {
             <p className="font-unbounded font-bold" style={{ fontSize: 10, letterSpacing: '.12em', opacity: .7 }}>
               {year}.{month}.{day}
             </p>
-            <p className="font-unbounded font-black" style={{ fontSize: 20, marginTop: 4, letterSpacing: '.02em' }}>
+            <p className="font-unbounded font-black" style={{ fontSize: 16, marginTop: 4, letterSpacing: '.02em' }}>
               {entry.home_team} <span style={{ opacity: .5 }}>vs</span> {entry.away_team}
             </p>
           </div>

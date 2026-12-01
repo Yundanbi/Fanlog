@@ -23,10 +23,10 @@ export default function LoginPage() {
     <main className="flex min-h-dvh flex-col items-center justify-center px-5">
       {/* 로고 */}
       <div className="mb-16 text-center">
-        <h1 className="font-unbounded font-black text-white" style={{ fontSize: 48, letterSpacing: '.04em', lineHeight: 1 }}>
+        <h1 className="font-unbounded font-black text-white" style={{ fontSize: 36, letterSpacing: '.04em', lineHeight: 1 }}>
           FANLOG
         </h1>
-        <p className="font-noto text-white/50 mt-4" style={{ fontSize: 14 }}>
+        <p className="font-noto text-white/50 mt-3" style={{ fontSize: 13 }}>
           나의 LCK 직관 기록을 모아보세요
         </p>
       </div>

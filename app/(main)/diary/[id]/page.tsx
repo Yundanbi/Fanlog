@@ -119,7 +119,7 @@ export default function DiaryDetailPage() {
         </p>
 
         {/* 팀 */}
-        <p className="font-unbounded font-black" style={{ fontSize: 22, color: isWin ? '#1A1438' : '#FFFFFF', marginTop: 6, letterSpacing: '.02em' }}>
+        <p className="font-unbounded font-black" style={{ fontSize: 18, color: isWin ? '#1A1438' : '#FFFFFF', marginTop: 6, letterSpacing: '.02em' }}>
           {entry.home_team}
           <span style={{ opacity: .4, margin: '0 8px' }}>vs</span>
           {entry.away_team}
@@ -129,7 +129,7 @@ export default function DiaryDetailPage() {
         <div className="flex items-center gap-3 mt-4">
           <span
             className="font-unbounded font-black"
-            style={{ fontSize: 32, color: isWin ? '#1A1438' : '#FFFFFF' }}
+            style={{ fontSize: 24, color: isWin ? '#1A1438' : '#FFFFFF' }}
           >
             {isWin ? 'WIN' : 'LOSE'}
           </span>
@@ -192,7 +192,7 @@ export default function DiaryDetailPage() {
           <Section label="MY MVP">
             <div className="flex items-center gap-3">
               <span style={{ fontSize: 28 }}>🏆</span>
-              <span className="font-unbounded font-black" style={{ fontSize: 22, color: '#C9C3F5' }}>
+              <span className="font-unbounded font-black" style={{ fontSize: 18, color: '#C9C3F5' }}>
                 {entry.my_mvp}
               </span>
             </div>
