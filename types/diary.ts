@@ -10,5 +10,9 @@ export type DiaryEntry = {
   review: string | null
   result: 'win' | 'lose' | 'unknown' | null
   my_mvp: string | null
+  photos: string[]
+  set1_review: string | null
+  set2_review: string | null
+  set3_review: string | null
   created_at: string
 }
