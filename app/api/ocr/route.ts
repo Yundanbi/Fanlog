@@ -99,6 +99,11 @@ export async function POST(request: Request) {
     )
 
     const visionData = await visionRes.json()
+
+    if (visionData.error) {
+      return Response.json({ error: visionData.error.message }, { status: 400 })
+    }
+
     const detectedText: string = visionData.responses?.[0]?.textAnnotations?.[0]?.description ?? ''
 
     if (!detectedText) {
