@@ -10,20 +10,40 @@ const LCK_TEAMS = [
   'Hanwha Life Esports', 'Liiv SANDBOX', 'BNK FearX', 'OK BRION', 'Dplus KIA',
 ]
 
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  background: 'rgba(255,255,255,.07)',
+  border: '1px solid rgba(255,255,255,.2)',
+  color: '#FFFFFF',
+  fontSize: 14,
+  padding: '12px 14px',
+  outline: 'none',
+}
+
+const labelStyle: React.CSSProperties = {
+  fontSize: 10,
+  letterSpacing: '.1em',
+  color: '#B9B2F5',
+  marginBottom: 8,
+  display: 'block',
+}
+
 export default function NewDiaryPage() {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const supabase = createClient()
 
-  // 경기 정보 (OCR 자동 입력 or 수동)
   const [matchDate, setMatchDate] = useState('')
   const [homeTeam, setHomeTeam] = useState('')
   const [awayTeam, setAwayTeam] = useState('')
   const [cheeringTeam, setCheeringTeam] = useState('')
   const [venue, setVenue] = useState('')
   const [seat, setSeat] = useState('')
-  const [result, setResult] = useState('win')
-  const [totalSets, setTotalSets] = useState(1)
+  const [result, setResult] = useState<'win' | 'lose'>('win')
+
+  // 세트 평가
+  const [setEnabled, setSetEnabled] = useState(false)
+  const [totalSets, setTotalSets] = useState(3)
 
   // 티켓 OCR
   const [ticketFile, setTicketFile] = useState<File | null>(null)
@@ -38,7 +58,6 @@ export default function NewDiaryPage() {
   const photoInputRef = useRef<HTMLInputElement>(null)
   const photoCameraRef = useRef<HTMLInputElement>(null)
 
-  // 팀 필터
   const awayTeamOptions = LCK_TEAMS.filter(t => t !== homeTeam)
   const cheeringOptions = homeTeam && awayTeam ? [homeTeam, awayTeam] : []
 
@@ -48,18 +67,11 @@ export default function NewDiaryPage() {
     setCheeringTeam('')
   }
 
-  function handleAwayTeamChange(team: string) {
-    setAwayTeam(team)
-    setCheeringTeam('')
-  }
-
-  // 티켓 파일 선택
   function handleTicketFile(file: File) {
     setTicketFile(file)
     setTicketPreview(URL.createObjectURL(file))
   }
 
-  // OCR 실행
   async function handleOcr() {
     if (!ticketFile) return
     setOcrLoading(true)
@@ -80,14 +92,10 @@ export default function NewDiaryPage() {
     }
   }
 
-  // 사진 추가
   function handlePhotosAdd(files: FileList) {
     const newFiles = Array.from(files)
     setPhotos(prev => [...prev, ...newFiles])
-    setPhotoPreviews(prev => [
-      ...prev,
-      ...newFiles.map(f => URL.createObjectURL(f)),
-    ])
+    setPhotoPreviews(prev => [...prev, ...newFiles.map(f => URL.createObjectURL(f))])
   }
 
   function removePhoto(index: number) {
@@ -95,13 +103,11 @@ export default function NewDiaryPage() {
     setPhotoPreviews(prev => prev.filter((_, i) => i !== index))
   }
 
-  // 폼 제출
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
     startTransition(async () => {
-      // Supabase Storage에 사진 업로드
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
@@ -109,9 +115,7 @@ export default function NewDiaryPage() {
       for (const file of photos) {
         const ext = file.name.split('.').pop() ?? 'jpg'
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`
-        const { error } = await supabase.storage
-          .from('diary-photos')
-          .upload(path, file)
+        const { error } = await supabase.storage.from('diary-photos').upload(path, file)
         if (!error) {
           const { data } = supabase.storage.from('diary-photos').getPublicUrl(path)
           photoUrls.push(data.publicUrl)
@@ -124,179 +128,159 @@ export default function NewDiaryPage() {
   }
 
   return (
-    <div className="px-4 py-6">
+    <div style={{ padding: '56px 20px 32px' }}>
       {/* 헤더 */}
-      <div className="flex items-center gap-3 mb-6">
-        <button type="button" onClick={() => router.back()} className="text-gray-500">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
+      <div className="flex items-center justify-between mb-8">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="flex items-center justify-center font-unbounded font-black text-white"
+          style={{ width: 40, height: 40, border: '1.5px solid rgba(255,255,255,.3)', fontSize: 16 }}
+        >
+          ←
         </button>
-        <h2 className="text-xl font-bold text-gray-900">직관 기록 추가</h2>
+        <span className="font-unbounded font-black text-white" style={{ fontSize: 14, letterSpacing: '.06em' }}>
+          NEW LOG
+        </span>
+        <div style={{ width: 40 }} />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-8">
 
         {/* ── 티켓 스캔 ── */}
-        <section className="bg-gray-50 rounded-2xl p-4 space-y-3">
-          <p className="text-sm font-semibold text-gray-700">티켓 스캔 (자동 입력)</p>
-
+        <div>
+          <p className="font-unbounded font-black" style={{ ...labelStyle }}>TICKET SCAN</p>
           {ticketPreview ? (
             <div className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ticketPreview} alt="티켓" className="w-full max-h-48 object-contain rounded-xl bg-white" />
+              <img src={ticketPreview} alt="티켓" className="w-full object-contain" style={{ maxHeight: 180, background: 'rgba(255,255,255,.06)' }} />
               <button
                 type="button"
                 onClick={() => { setTicketFile(null); setTicketPreview(null) }}
-                className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                className="absolute top-2 right-2 flex items-center justify-center font-unbounded font-black"
+                style={{ width: 24, height: 24, background: 'rgba(0,0,0,.7)', color: '#fff', fontSize: 10 }}
               >✕</button>
             </div>
           ) : (
             <div className="flex gap-2">
-              {/* 카메라 촬영 */}
-              <button
-                type="button"
-                onClick={() => ticketCameraRef.current?.click()}
-                className="flex-1 flex flex-col items-center gap-1.5 border-2 border-dashed border-gray-300 rounded-xl py-4 text-gray-400 hover:border-gray-400 transition"
+              <button type="button" onClick={() => ticketCameraRef.current?.click()}
+                className="flex-1 flex flex-col items-center gap-2 font-unbounded font-black"
+                style={{ border: '1px dashed rgba(255,255,255,.25)', padding: '20px 0', color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span className="text-xs">촬영</span>
+                <CameraIcon />CAMERA
               </button>
-              {/* 갤러리 선택 */}
-              <button
-                type="button"
-                onClick={() => ticketInputRef.current?.click()}
-                className="flex-1 flex flex-col items-center gap-1.5 border-2 border-dashed border-gray-300 rounded-xl py-4 text-gray-400 hover:border-gray-400 transition"
+              <button type="button" onClick={() => ticketInputRef.current?.click()}
+                className="flex-1 flex flex-col items-center gap-2 font-unbounded font-black"
+                style={{ border: '1px dashed rgba(255,255,255,.25)', padding: '20px 0', color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span className="text-xs">갤러리</span>
+                <GalleryIcon />GALLERY
               </button>
             </div>
           )}
-
           <input ref={ticketCameraRef} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={e => e.target.files?.[0] && handleTicketFile(e.target.files[0])} />
           <input ref={ticketInputRef} type="file" accept="image/*" className="hidden"
             onChange={e => e.target.files?.[0] && handleTicketFile(e.target.files[0])} />
-
           {ticketFile && (
-            <button
-              type="button"
-              onClick={handleOcr}
-              disabled={ocrLoading}
-              className="w-full bg-black text-white py-2.5 rounded-xl text-sm font-medium disabled:opacity-50"
+            <button type="button" onClick={handleOcr} disabled={ocrLoading}
+              className="w-full font-unbounded font-black mt-3"
+              style={{ background: '#FFFFFF', color: '#0B0B0F', fontSize: 12, letterSpacing: '.08em', height: 44, opacity: ocrLoading ? .5 : 1 }}
             >
-              {ocrLoading ? '인식 중...' : '티켓 자동 인식'}
+              {ocrLoading ? 'SCANNING...' : 'AUTO SCAN'}
             </button>
           )}
-        </section>
+        </div>
 
         {/* ── 경기 정보 ── */}
-        <section className="space-y-4">
-          <p className="text-sm font-semibold text-gray-700">경기 정보</p>
+        <div className="space-y-4">
+          <p className="font-unbounded font-black" style={{ ...labelStyle }}>MATCH INFO</p>
 
-          {/* 경기 날짜 */}
-          <div className="space-y-1.5">
-            <label className="text-sm text-gray-600">경기 날짜 <span className="text-red-400">*</span></label>
-            <input
-              type="date" name="match_date" required
-              value={matchDate} onChange={e => setMatchDate(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+          <div>
+            <label style={{ ...labelStyle, fontSize: 9 }}>DATE <span style={{ color: '#C9C3F5' }}>*</span></label>
+            <input type="date" name="match_date" required value={matchDate}
+              onChange={e => setMatchDate(e.target.value)}
+              style={{ ...inputStyle, colorScheme: 'dark' }}
             />
           </div>
 
-          {/* 홈팀 / 어웨이팀 */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-sm text-gray-600">홈팀 <span className="text-red-400">*</span></label>
-              <select
-                name="home_team" required value={homeTeam}
+            <div>
+              <label style={{ ...labelStyle, fontSize: 9 }}>HOME <span style={{ color: '#C9C3F5' }}>*</span></label>
+              <select name="home_team" required value={homeTeam}
                 onChange={e => handleHomeTeamChange(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black bg-white"
+                style={{ ...inputStyle }}
               >
-                <option value="" disabled>선택</option>
-                {LCK_TEAMS.map(t => <option key={t} value={t}>{t}</option>)}
+                <option value="" disabled style={{ background: '#1A1438' }}>선택</option>
+                {LCK_TEAMS.map(t => <option key={t} value={t} style={{ background: '#1A1438' }}>{t}</option>)}
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-sm text-gray-600">어웨이팀 <span className="text-red-400">*</span></label>
-              <select
-                name="away_team" required value={awayTeam}
-                onChange={e => handleAwayTeamChange(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black bg-white"
+            <div>
+              <label style={{ ...labelStyle, fontSize: 9 }}>AWAY <span style={{ color: '#C9C3F5' }}>*</span></label>
+              <select name="away_team" required value={awayTeam}
+                onChange={e => { setAwayTeam(e.target.value); setCheeringTeam('') }}
+                style={{ ...inputStyle }}
               >
-                <option value="" disabled>선택</option>
-                {awayTeamOptions.map(t => <option key={t} value={t}>{t}</option>)}
+                <option value="" disabled style={{ background: '#1A1438' }}>선택</option>
+                {awayTeamOptions.map(t => <option key={t} value={t} style={{ background: '#1A1438' }}>{t}</option>)}
               </select>
             </div>
           </div>
 
-          {/* 응원팀 */}
           {cheeringOptions.length > 0 && (
-            <div className="space-y-1.5">
-              <label className="text-sm text-gray-600">응원팀</label>
+            <div>
+              <label style={{ ...labelStyle, fontSize: 9 }}>CHEERING FOR</label>
               <div className="flex gap-2">
                 {cheeringOptions.map(t => (
-                  <button
-                    key={t} type="button"
+                  <button key={t} type="button"
                     onClick={() => setCheeringTeam(t === cheeringTeam ? '' : t)}
-                    className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition ${
-                      cheeringTeam === t
-                        ? 'bg-black text-white border-black'
-                        : 'border-gray-200 text-gray-600 hover:border-gray-400'
-                    }`}
-                  >
-                    {t}
-                  </button>
+                    className="flex-1 font-unbounded font-black"
+                    style={{
+                      height: 44, fontSize: 11, letterSpacing: '.04em',
+                      border: cheeringTeam === t ? 'none' : '1px solid rgba(255,255,255,.25)',
+                      background: cheeringTeam === t ? '#C9C3F5' : 'transparent',
+                      color: cheeringTeam === t ? '#1A1438' : '#FFFFFF',
+                    }}
+                  >{t}</button>
                 ))}
               </div>
               <input type="hidden" name="cheering_team" value={cheeringTeam} />
             </div>
           )}
-        </section>
+        </div>
 
         {/* ── 경기장 / 좌석 ── */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label className="text-sm text-gray-600">경기장</label>
-            <input
-              type="text" name="venue" placeholder="예) 롤파크"
-              value={venue} onChange={e => setVenue(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+          <div>
+            <label style={{ ...labelStyle, fontSize: 9 }}>VENUE</label>
+            <input type="text" name="venue" placeholder="예) 롤파크" value={venue}
+              onChange={e => setVenue(e.target.value)}
+              style={{ ...inputStyle }} className="placeholder:text-white/25"
             />
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm text-gray-600">좌석</label>
-            <input
-              type="text" name="seat" placeholder="예) A구역 1열"
-              value={seat} onChange={e => setSeat(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+          <div>
+            <label style={{ ...labelStyle, fontSize: 9 }}>SEAT</label>
+            <input type="text" name="seat" placeholder="예) A구역 1열" value={seat}
+              onChange={e => setSeat(e.target.value)}
+              style={{ ...inputStyle }} className="placeholder:text-white/25"
             />
           </div>
         </div>
 
         {/* ── 경기 결과 ── */}
-        <div className="space-y-2">
-          <label className="text-sm font-semibold text-gray-700">경기 결과</label>
+        <div>
+          <p className="font-unbounded font-black" style={{ ...labelStyle }}>RESULT</p>
           <div className="grid grid-cols-2 gap-2">
-            {[{ value: 'win', label: '승리' }, { value: 'lose', label: '패배' }].map(({ value, label }) => (
-              <button
-                key={value} type="button"
-                onClick={() => setResult(value)}
-                className={`py-3 rounded-xl text-sm font-semibold border transition ${
-                  result === value
-                    ? value === 'win'
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'bg-red-500 text-white border-red-500'
-                    : 'border-gray-200 text-gray-500 hover:border-gray-400'
-                }`}
+            {(['win', 'lose'] as const).map(v => (
+              <button key={v} type="button" onClick={() => setResult(v)}
+                className="font-unbounded font-black"
+                style={{
+                  height: 52, fontSize: 14, letterSpacing: '.08em',
+                  background: result === v ? (v === 'win' ? '#C9C3F5' : '#FF7A7A') : 'transparent',
+                  color: result === v ? '#1A1438' : 'rgba(255,255,255,.4)',
+                  border: result === v ? 'none' : '1px solid rgba(255,255,255,.2)',
+                }}
               >
-                {label}
+                {v === 'win' ? 'WIN' : 'LOSE'}
               </button>
             ))}
           </div>
@@ -304,116 +288,143 @@ export default function NewDiaryPage() {
         </div>
 
         {/* ── 사진 ── */}
-        <section className="space-y-3">
-          <p className="text-sm font-semibold text-gray-700">사진</p>
-
+        <div>
+          <p className="font-unbounded font-black" style={{ ...labelStyle }}>PHOTOS</p>
           {photoPreviews.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1 mb-3">
               {photoPreviews.map((src, i) => (
                 <div key={i} className="relative aspect-square">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" className="w-full h-full object-cover rounded-xl" />
-                  <button
-                    type="button" onClick={() => removePhoto(i)}
-                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                  <img src={src} alt="" className="w-full h-full object-cover" />
+                  <button type="button" onClick={() => removePhoto(i)}
+                    className="absolute top-1 right-1 flex items-center justify-center font-unbounded font-black"
+                    style={{ width: 20, height: 20, background: 'rgba(0,0,0,.7)', color: '#fff', fontSize: 9 }}
                   >✕</button>
                 </div>
               ))}
             </div>
           )}
-
           <div className="flex gap-2">
-            <button
-              type="button" onClick={() => photoCameraRef.current?.click()}
-              className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-xl py-3 text-sm text-gray-400 hover:border-gray-400 transition"
+            <button type="button" onClick={() => photoCameraRef.current?.click()}
+              className="flex-1 flex items-center justify-center gap-2 font-unbounded font-black"
+              style={{ border: '1px dashed rgba(255,255,255,.25)', height: 44, color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              </svg>
-              촬영
+              <CameraIcon size={16} />CAMERA
             </button>
-            <button
-              type="button" onClick={() => photoInputRef.current?.click()}
-              className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-gray-300 rounded-xl py-3 text-sm text-gray-400 hover:border-gray-400 transition"
+            <button type="button" onClick={() => photoInputRef.current?.click()}
+              className="flex-1 flex items-center justify-center gap-2 font-unbounded font-black"
+              style={{ border: '1px dashed rgba(255,255,255,.25)', height: 44, color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
-              </svg>
-              추가
+              <GalleryIcon size={16} />ADD
             </button>
           </div>
-
           <input ref={photoCameraRef} type="file" accept="image/*" capture="environment" multiple className="hidden"
             onChange={e => e.target.files && handlePhotosAdd(e.target.files)} />
           <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden"
             onChange={e => e.target.files && handlePhotosAdd(e.target.files)} />
-        </section>
+        </div>
 
         {/* ── 세트별 평가 ── */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-gray-700">세트별 평가</p>
-            <div className="flex items-center gap-2">
-              {totalSets > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setTotalSets(n => n - 1)}
-                  className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-lg hover:bg-gray-200 transition"
-                >−</button>
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <p className="font-unbounded font-black" style={{ ...labelStyle, marginBottom: 0 }}>SET REVIEW</p>
+            <div className="flex items-center gap-3">
+              {setEnabled && (
+                <>
+                  <button type="button" onClick={() => setTotalSets(n => Math.max(1, n - 1))}
+                    className="font-unbounded font-black text-white/50"
+                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', fontSize: 16 }}
+                  >−</button>
+                  <span className="font-unbounded font-black" style={{ fontSize: 11, color: '#C9C3F5' }}>{totalSets}SET</span>
+                  <button type="button" onClick={() => setTotalSets(n => Math.min(5, n + 1))}
+                    className="font-unbounded font-black text-white/50"
+                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', fontSize: 16 }}
+                  >+</button>
+                </>
               )}
-              <span className="text-xs text-gray-400">{totalSets}세트</span>
-              {totalSets < 5 && (
-                <button
-                  type="button"
-                  onClick={() => setTotalSets(n => n + 1)}
-                  className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-lg hover:bg-gray-200 transition"
-                >+</button>
-              )}
+              {/* 토글 */}
+              <button type="button" onClick={() => setSetEnabled(v => !v)}
+                style={{
+                  width: 44, height: 24,
+                  background: setEnabled ? '#C9C3F5' : 'rgba(255,255,255,.15)',
+                  borderRadius: 999,
+                  position: 'relative',
+                  transition: 'background .2s',
+                  flexShrink: 0,
+                }}
+              >
+                <span style={{
+                  position: 'absolute',
+                  top: 3, left: setEnabled ? 23 : 3,
+                  width: 18, height: 18,
+                  background: setEnabled ? '#1A1438' : '#FFFFFF',
+                  borderRadius: '50%',
+                  transition: 'left .2s',
+                }} />
+              </button>
             </div>
           </div>
+
           {Array.from({ length: 5 }, (_, i) => i + 1).map(n => (
-            n <= totalSets ? (
-              <div key={n} className="space-y-1.5">
-                <label className="text-sm text-gray-600">{n}세트</label>
-                <textarea
-                  name={`set${n}_review`} rows={2}
-                  placeholder={`${n}세트 어땠나요?`}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black resize-none"
+            setEnabled && n <= totalSets ? (
+              <div key={n} className="mb-3">
+                <label style={{ ...labelStyle, fontSize: 9 }}>SET {n}</label>
+                <textarea name={`set${n}_review`} rows={2}
+                  placeholder={`${n}세트 메모`}
+                  style={{ ...inputStyle, resize: 'none' }}
+                  className="placeholder:text-white/25"
                 />
               </div>
             ) : (
               <input key={n} type="hidden" name={`set${n}_review`} value="" />
             )
           ))}
-        </section>
+        </div>
 
         {/* ── 전체 후기 ── */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-semibold text-gray-700">전체 후기</label>
-          <textarea
-            name="review" rows={4}
+        <div>
+          <label className="font-unbounded font-black" style={{ ...labelStyle }}>REVIEW</label>
+          <textarea name="review" rows={4}
             placeholder="오늘 직관 어땠나요?"
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black resize-none"
+            style={{ ...inputStyle, resize: 'none' }}
+            className="placeholder:text-white/25"
           />
         </div>
 
         {/* ── 나만의 MVP ── */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-semibold text-gray-700">나만의 MVP</label>
-          <input
-            type="text" name="my_mvp" placeholder="오늘의 MVP는?"
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+        <div>
+          <label className="font-unbounded font-black" style={{ ...labelStyle }}>MY MVP</label>
+          <input type="text" name="my_mvp" placeholder="오늘의 MVP는?"
+            style={{ ...inputStyle }}
+            className="placeholder:text-white/25"
           />
         </div>
 
         {/* ── 저장 ── */}
-        <button
-          type="submit" disabled={isPending}
-          className="w-full bg-black text-white py-4 rounded-xl text-sm font-semibold hover:bg-gray-800 disabled:opacity-50 transition"
+        <button type="submit" disabled={isPending}
+          className="w-full font-unbounded font-black"
+          style={{ background: '#FFFFFF', color: '#0B0B0F', fontSize: 13, letterSpacing: '.08em', height: 56, opacity: isPending ? .5 : 1 }}
         >
-          {isPending ? '저장 중...' : '저장하기'}
+          {isPending ? 'SAVING...' : 'SAVE'}
         </button>
       </form>
     </div>
+  )
+}
+
+function CameraIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+  )
+}
+
+function GalleryIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    </svg>
   )
 }
