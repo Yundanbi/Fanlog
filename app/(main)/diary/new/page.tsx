@@ -23,6 +23,7 @@ export default function NewDiaryPage() {
   const [venue, setVenue] = useState('')
   const [seat, setSeat] = useState('')
   const [result, setResult] = useState('win')
+  const [totalSets, setTotalSets] = useState(3)
 
   // 티켓 OCR
   const [ticketFile, setTicketFile] = useState<File | null>(null)
@@ -350,16 +351,37 @@ export default function NewDiaryPage() {
 
         {/* ── 세트별 평가 ── */}
         <section className="space-y-3">
-          <p className="text-sm font-semibold text-gray-700">세트별 평가</p>
-          {[1, 2, 3].map(n => (
-            <div key={n} className="space-y-1.5">
-              <label className="text-sm text-gray-600">{n}세트</label>
-              <textarea
-                name={`set${n}_review`} rows={2}
-                placeholder={`${n}세트 어땠나요?`}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black resize-none"
-              />
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-700">세트별 평가</p>
+            <div className="flex gap-1">
+              {[2, 3].map(n => (
+                <button
+                  key={n} type="button"
+                  onClick={() => setTotalSets(n)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
+                    totalSets === n
+                      ? 'bg-black text-white'
+                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  }`}
+                >
+                  {n}세트
+                </button>
+              ))}
             </div>
+          </div>
+          {[1, 2, 3].map(n => (
+            n <= totalSets ? (
+              <div key={n} className="space-y-1.5">
+                <label className="text-sm text-gray-600">{n}세트</label>
+                <textarea
+                  name={`set${n}_review`} rows={2}
+                  placeholder={`${n}세트 어땠나요?`}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-black resize-none"
+                />
+              </div>
+            ) : (
+              <input key={n} type="hidden" name={`set${n}_review`} value="" />
+            )
           ))}
         </section>
 
