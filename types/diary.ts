@@ -14,5 +14,7 @@ export type DiaryEntry = {
   set1_review: string | null
   set2_review: string | null
   set3_review: string | null
+  set4_review: string | null
+  set5_review: string | null
   created_at: string
 }

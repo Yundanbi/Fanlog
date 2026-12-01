@@ -24,6 +24,8 @@ export async function createDiaryEntry(formData: FormData) {
     set1_review: (formData.get('set1_review') as string) || null,
     set2_review: (formData.get('set2_review') as string) || null,
     set3_review: (formData.get('set3_review') as string) || null,
+    set4_review: (formData.get('set4_review') as string) || null,
+    set5_review: (formData.get('set5_review') as string) || null,
   })
 
   if (error) throw new Error(error.message)

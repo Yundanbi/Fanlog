@@ -23,7 +23,7 @@ export default function NewDiaryPage() {
   const [venue, setVenue] = useState('')
   const [seat, setSeat] = useState('')
   const [result, setResult] = useState('win')
-  const [totalSets, setTotalSets] = useState(3)
+  const [totalSets, setTotalSets] = useState(1)
 
   // 티켓 OCR
   const [ticketFile, setTicketFile] = useState<File | null>(null)
@@ -353,23 +353,25 @@ export default function NewDiaryPage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-gray-700">세트별 평가</p>
-            <div className="flex gap-1">
-              {[2, 3].map(n => (
+            <div className="flex items-center gap-2">
+              {totalSets > 1 && (
                 <button
-                  key={n} type="button"
-                  onClick={() => setTotalSets(n)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
-                    totalSets === n
-                      ? 'bg-black text-white'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                  }`}
-                >
-                  {n}세트
-                </button>
-              ))}
+                  type="button"
+                  onClick={() => setTotalSets(n => n - 1)}
+                  className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-lg hover:bg-gray-200 transition"
+                >−</button>
+              )}
+              <span className="text-xs text-gray-400">{totalSets}세트</span>
+              {totalSets < 5 && (
+                <button
+                  type="button"
+                  onClick={() => setTotalSets(n => n + 1)}
+                  className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-lg hover:bg-gray-200 transition"
+                >+</button>
+              )}
             </div>
           </div>
-          {[1, 2, 3].map(n => (
+          {Array.from({ length: 5 }, (_, i) => i + 1).map(n => (
             n <= totalSets ? (
               <div key={n} className="space-y-1.5">
                 <label className="text-sm text-gray-600">{n}세트</label>
