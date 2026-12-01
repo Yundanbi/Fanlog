@@ -15,14 +15,23 @@ export default async function DiaryPage() {
     .order('match_date', { ascending: false })
 
   return (
-    <div className="px-4 py-6">
+    <div style={{ padding: '56px 20px 24px' }}>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-gray-900">직관 기록</h2>
+        <span className="font-unbounded font-black text-white" style={{ fontSize: 22, letterSpacing: '.04em' }}>
+          MY LOG
+        </span>
         <Link
           href="/diary/new"
-          className="bg-black text-white text-sm px-4 py-2 rounded-xl hover:bg-gray-800 transition"
+          className="font-unbounded font-black"
+          style={{
+            fontSize: 11,
+            letterSpacing: '.1em',
+            color: '#B9B2F5',
+            border: '1.5px solid #B9B2F5',
+            padding: '8px 14px',
+          }}
         >
-          + 기록 추가
+          + NEW
         </Link>
       </div>
 
@@ -31,7 +40,7 @@ export default async function DiaryPage() {
       ) : (
         <div className="space-y-3">
           {entries.map((entry: DiaryEntry) => (
-            <DiaryCard key={entry.id} entry={entry} />
+            <TicketCard key={entry.id} entry={entry} />
           ))}
         </div>
       )}
@@ -42,56 +51,112 @@ export default async function DiaryPage() {
 function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-      </div>
-      <h3 className="text-base font-semibold text-gray-800 mb-1">아직 기록이 없어요</h3>
-      <p className="text-sm text-gray-400 mb-6">첫 직관 기록을 남겨보세요</p>
+      <p className="font-unbounded font-black" style={{ fontSize: 10, letterSpacing: '.12em', color: '#B9B2F5', marginBottom: 12 }}>
+        NO RECORDS YET
+      </p>
+      <p className="font-noto" style={{ fontSize: 14, color: '#B9B2F5', marginBottom: 24 }}>
+        티켓을 스캔해서 첫 기록을 남겨보세요
+      </p>
       <Link
-        href="/diary/new"
-        className="bg-black text-white text-sm px-6 py-2.5 rounded-xl hover:bg-gray-800 transition"
+        href="/scan"
+        className="font-unbounded font-black"
+        style={{
+          fontSize: 13,
+          background: '#FFFFFF',
+          color: '#0B0B0F',
+          height: 52,
+          padding: '0 28px',
+          display: 'inline-flex',
+          alignItems: 'center',
+        }}
       >
-        첫 직관 기록 남기기
+        티켓 스캔
       </Link>
     </div>
   )
 }
 
-function DiaryCard({ entry }: { entry: DiaryEntry }) {
+function TicketCard({ entry }: { entry: DiaryEntry }) {
   const [year, month, day] = entry.match_date.split('-')
-  const formattedDate = `${year}.${month}.${day}`
+  const isWin = entry.result === 'win'
 
-  const resultStyle = {
-    win: { label: '승리', className: 'bg-blue-50 text-blue-600' },
-    lose: { label: '패배', className: 'bg-red-50 text-red-500' },
-    unknown: { label: '미정', className: 'bg-gray-100 text-gray-400' },
-  }
+  const bodyStyle: React.CSSProperties = isWin
+    ? { background: '#C9C3F5', color: '#1A1438' }
+    : { background: 'transparent', color: '#FFFFFF', border: '1.5px solid rgba(255,255,255,.32)' }
 
-  const result = entry.result ? resultStyle[entry.result] : resultStyle.unknown
+  const stubBg = isWin ? '#B0A8F0' : 'rgba(255,255,255,.06)'
 
   return (
     <Link href={`/diary/${entry.id}`}>
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 active:scale-[0.99] transition">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-400">{formattedDate}</span>
-          <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${result.className}`}>
-            {result.label}
-          </span>
+      <div
+        className="flex overflow-hidden"
+        style={{
+          height: 128,
+          WebkitMask: `
+            radial-gradient(circle at 72% 0,   transparent 10px, #000 10.5px) top/100% 51% no-repeat,
+            radial-gradient(circle at 72% 100%, transparent 10px, #000 10.5px) bottom/100% 51% no-repeat
+          `,
+          mask: `
+            radial-gradient(circle at 72% 0,   transparent 10px, #000 10.5px) top/100% 51% no-repeat,
+            radial-gradient(circle at 72% 100%, transparent 10px, #000 10.5px) bottom/100% 51% no-repeat
+          `,
+        }}
+      >
+        {/* 본체 72% */}
+        <div className="flex flex-col justify-between" style={{ ...bodyStyle, flex: '0 0 72%', padding: '14px 16px' }}>
+          <div>
+            <p className="font-unbounded font-bold" style={{ fontSize: 10, letterSpacing: '.12em', opacity: .7 }}>
+              {year}.{month}.{day}
+            </p>
+            <p className="font-unbounded font-black" style={{ fontSize: 20, marginTop: 4, letterSpacing: '.02em' }}>
+              {entry.home_team} <span style={{ opacity: .5 }}>vs</span> {entry.away_team}
+            </p>
+          </div>
+          <div className="flex gap-4">
+            {entry.cheering_team && (
+              <span className="font-noto font-bold" style={{ fontSize: 12, opacity: .7 }}>
+                응원 {entry.cheering_team}
+              </span>
+            )}
+            {entry.seat && (
+              <span className="font-noto" style={{ fontSize: 12, opacity: .6 }}>{entry.seat}</span>
+            )}
+          </div>
         </div>
-        <p className="font-semibold text-gray-900">
-          {entry.home_team} vs {entry.away_team}
-        </p>
-        {entry.cheering_team && (
-          <p className="text-xs text-gray-400 mt-0.5">응원팀: {entry.cheering_team}</p>
-        )}
-        {entry.venue && (
-          <p className="text-xs text-gray-400 mt-0.5">{entry.venue}{entry.seat ? ` · ${entry.seat}` : ''}</p>
-        )}
-        {entry.review && (
-          <p className="text-sm text-gray-500 mt-2 line-clamp-2">{entry.review}</p>
-        )}
+
+        {/* 절취선 */}
+        <div
+          style={{
+            flex: '0 0 2px',
+            background: `repeating-linear-gradient(to bottom, ${isWin ? 'rgba(26,20,56,.3)' : 'rgba(255,255,255,.25)'} 0, ${isWin ? 'rgba(26,20,56,.3)' : 'rgba(255,255,255,.25)'} 4px, transparent 4px, transparent 8px)`,
+          }}
+        />
+
+        {/* 스텁 28% */}
+        <div
+          className="flex flex-col items-center justify-center gap-2"
+          style={{ background: stubBg, flex: 1, padding: '10px 8px' }}
+        >
+          <span
+            className="font-unbounded font-black"
+            style={{ fontSize: 16, color: isWin ? '#1A1438' : '#FFFFFF', letterSpacing: '.06em' }}
+          >
+            {isWin ? 'WIN' : 'LOSE'}
+          </span>
+          {/* 장식 줄무늬 */}
+          <div className="flex flex-col gap-[3px] w-10">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                style={{
+                  height: 2,
+                  background: isWin ? 'rgba(26,20,56,.2)' : 'rgba(255,255,255,.18)',
+                  width: i % 3 === 0 ? '100%' : i % 3 === 1 ? '70%' : '50%',
+                }}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </Link>
   )

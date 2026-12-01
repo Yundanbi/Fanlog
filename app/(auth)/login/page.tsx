@@ -8,55 +8,65 @@ export default function LoginPage() {
   async function loginWithGoogle() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
   }
 
   async function loginWithKakao() {
     await supabase.auth.signInWithOAuth({
       provider: 'kakao',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-6 bg-white">
-      {/* 로고 영역 */}
-      <div className="mb-12 text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900">
-          Fanlog
+    <main className="flex min-h-dvh flex-col items-center justify-center px-5">
+      {/* 로고 */}
+      <div className="mb-16 text-center">
+        <h1 className="font-unbounded font-black text-white" style={{ fontSize: 48, letterSpacing: '.04em', lineHeight: 1 }}>
+          FANLOG
         </h1>
-        <p className="mt-3 text-base text-gray-500">
+        <p className="font-noto text-white/50 mt-4" style={{ fontSize: 14 }}>
           나의 LCK 직관 기록을 모아보세요
         </p>
       </div>
 
-      {/* 로그인 버튼 영역 */}
-      <div className="w-full max-w-sm space-y-3">
+      <div className="w-full" style={{ maxWidth: 350 }}>
         {/* Google 로그인 */}
         <button
           onClick={loginWithGoogle}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 active:scale-[0.98]"
+          className="flex w-full items-center justify-center gap-3 font-unbounded font-black"
+          style={{
+            height: 52,
+            background: '#FFFFFF',
+            color: '#0B0B0F',
+            fontSize: 13,
+            letterSpacing: '.06em',
+            marginBottom: 12,
+          }}
         >
           <GoogleIcon />
-          Google로 계속하기
+          GOOGLE
         </button>
 
         {/* 카카오 로그인 */}
         <button
           onClick={loginWithKakao}
-          className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#FEE500] px-4 py-3.5 text-sm font-medium text-[#191919] transition hover:bg-[#F5DC00] active:scale-[0.98]"
+          className="flex w-full items-center justify-center gap-3 font-unbounded font-black"
+          style={{
+            height: 52,
+            background: '#FEE500',
+            color: '#0B0B0F',
+            fontSize: 13,
+            letterSpacing: '.06em',
+          }}
         >
           <KakaoIcon />
-          카카오로 계속하기
+          KAKAO
         </button>
       </div>
 
-      <p className="mt-10 text-xs text-gray-400 text-center">
+      <p className="font-noto text-center mt-10" style={{ fontSize: 12, color: 'rgba(255,255,255,.3)' }}>
         로그인하면 개인 직관 기록이 안전하게 저장됩니다
       </p>
     </main>
