@@ -1,12 +1,17 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import { DiaryEntry } from '@/types/diary'
 import Link from 'next/link'
 
 export default async function DiaryPage() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
   const { data: entries } = await supabase
     .from('diary_entries')
     .select('*')
+    .eq('user_id', user.id)
     .order('match_date', { ascending: false })
 
   return (

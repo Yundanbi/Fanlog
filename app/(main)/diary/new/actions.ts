@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation'
 export async function createDiaryEntry(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-
   if (!user) redirect('/login')
 
   const { error } = await supabase.from('diary_entries').insert({
