@@ -14,6 +14,15 @@ export default function LoginPage() {
     })
   }
 
+  async function loginWithKakao() {
+    await supabase.auth.signInWithOAuth({
+      provider: 'kakao',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
+  }
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-6 bg-white">
       {/* 로고 영역 */}
@@ -37,13 +46,13 @@ export default function LoginPage() {
           Google로 계속하기
         </button>
 
-        {/* 카카오 로그인 (준비 중) */}
+        {/* 카카오 로그인 */}
         <button
-          disabled
-          className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#FEE500] px-4 py-3.5 text-sm font-medium text-[#191919] opacity-40 cursor-not-allowed"
+          onClick={loginWithKakao}
+          className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#FEE500] px-4 py-3.5 text-sm font-medium text-[#191919] transition hover:bg-[#F5DC00] active:scale-[0.98]"
         >
           <KakaoIcon />
-          카카오로 계속하기 (준비 중)
+          카카오로 계속하기
         </button>
       </div>
 
