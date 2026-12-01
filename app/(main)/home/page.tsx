@@ -8,16 +8,18 @@ export default async function HomePage() {
   if (!user) redirect('/login')
 
   // 온보딩 완료 여부 체크
+  let hasProfile = true
   try {
     const { data: profile } = await supabase
       .from('user_profiles')
       .select('id')
       .eq('id', user.id)
       .maybeSingle()
-    if (!profile) redirect('/onboarding')
+    hasProfile = !!profile
   } catch {
     // user_profiles 테이블 미생성 시 무시
   }
+  if (!hasProfile) redirect('/onboarding')
 
   const { data: entries } = await supabase
     .from('diary_entries')
