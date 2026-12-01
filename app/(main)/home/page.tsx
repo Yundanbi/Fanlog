@@ -7,6 +7,18 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+  // 온보딩 완료 여부 체크
+  try {
+    const { data: profile } = await supabase
+      .from('user_profiles')
+      .select('id')
+      .eq('id', user.id)
+      .maybeSingle()
+    if (!profile) redirect('/onboarding')
+  } catch {
+    // user_profiles 테이블 미생성 시 무시
+  }
+
   const { data: entries } = await supabase
     .from('diary_entries')
     .select('home_team, away_team, cheering_team, result, my_mvp')

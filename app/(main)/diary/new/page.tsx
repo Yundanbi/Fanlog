@@ -5,12 +5,26 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { createDiaryEntry } from './actions'
 
-const LCK_TEAMS = [
-  'T1', 'Gen.G', 'KT Rolster', 'DRX', 'Nongshim RedForce',
-  'Hanwha Life Esports', 'Liiv SANDBOX', 'BNK FearX', 'OK BRION', 'Dplus KIA',
+const TEAMS = [
+  { short: 'T1',  full: 'T1' },
+  { short: 'GEN', full: 'Gen.G' },
+  { short: 'KT',  full: 'KT Rolster' },
+  { short: 'DRX', full: 'DRX' },
+  { short: 'NS',  full: 'Nongshim RedForce' },
+  { short: 'HLE', full: 'Hanwha Life Esports' },
+  { short: 'LSB', full: 'Liiv SANDBOX' },
+  { short: 'BNK', full: 'BNK FearX' },
+  { short: 'BRN', full: 'OK BRION' },
+  { short: 'DK',  full: 'Dplus KIA' },
 ]
 
-const inputStyle: React.CSSProperties = {
+const label9: React.CSSProperties = {
+  fontSize: 9, letterSpacing: '.12em', color: '#B9B2F5',
+  fontFamily: 'var(--font-unbounded)', fontWeight: 900,
+  display: 'block', marginBottom: 10,
+}
+
+const darkInput: React.CSSProperties = {
   width: '100%',
   background: 'rgba(255,255,255,.07)',
   border: '1px solid rgba(255,255,255,.2)',
@@ -18,14 +32,6 @@ const inputStyle: React.CSSProperties = {
   fontSize: 14,
   padding: '12px 14px',
   outline: 'none',
-}
-
-const labelStyle: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: '.1em',
-  color: '#B9B2F5',
-  marginBottom: 8,
-  display: 'block',
 }
 
 export default function NewDiaryPage() {
@@ -40,30 +46,27 @@ export default function NewDiaryPage() {
   const [venue, setVenue] = useState('')
   const [seat, setSeat] = useState('')
   const [result, setResult] = useState<'win' | 'lose'>('win')
-
-  // 세트 평가
   const [setEnabled, setSetEnabled] = useState(false)
   const [totalSets, setTotalSets] = useState(3)
 
-  // 티켓 OCR
   const [ticketFile, setTicketFile] = useState<File | null>(null)
   const [ticketPreview, setTicketPreview] = useState<string | null>(null)
   const [ocrLoading, setOcrLoading] = useState(false)
   const ticketInputRef = useRef<HTMLInputElement>(null)
   const ticketCameraRef = useRef<HTMLInputElement>(null)
 
-  // 사진
   const [photos, setPhotos] = useState<File[]>([])
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([])
   const photoInputRef = useRef<HTMLInputElement>(null)
   const photoCameraRef = useRef<HTMLInputElement>(null)
 
-  const awayTeamOptions = LCK_TEAMS.filter(t => t !== homeTeam)
   const cheeringOptions = homeTeam && awayTeam ? [homeTeam, awayTeam] : []
 
-  function handleHomeTeamChange(team: string) {
-    setHomeTeam(team)
-    if (awayTeam === team) setAwayTeam('')
+  const [year, month, day] = matchDate ? matchDate.split('-') : ['', '', '']
+
+  function handleHomeTeamChange(full: string) {
+    setHomeTeam(full)
+    if (awayTeam === full) setAwayTeam('')
     setCheeringTeam('')
   }
 
@@ -81,8 +84,14 @@ export default function NewDiaryPage() {
       const res = await fetch('/api/ocr', { method: 'POST', body: fd })
       const data = await res.json()
       if (data.match_date) setMatchDate(data.match_date)
-      if (data.home_team && LCK_TEAMS.includes(data.home_team)) setHomeTeam(data.home_team)
-      if (data.away_team && LCK_TEAMS.includes(data.away_team)) setAwayTeam(data.away_team)
+      if (data.home_team) {
+        const found = TEAMS.find(t => t.full === data.home_team || t.short === data.home_team)
+        if (found) setHomeTeam(found.full)
+      }
+      if (data.away_team) {
+        const found = TEAMS.find(t => t.full === data.away_team || t.short === data.away_team)
+        if (found) setAwayTeam(found.full)
+      }
       if (data.venue) setVenue(data.venue)
       if (data.seat) setSeat(data.seat)
     } catch {
@@ -98,19 +107,17 @@ export default function NewDiaryPage() {
     setPhotoPreviews(prev => [...prev, ...newFiles.map(f => URL.createObjectURL(f))])
   }
 
-  function removePhoto(index: number) {
-    setPhotos(prev => prev.filter((_, i) => i !== index))
-    setPhotoPreviews(prev => prev.filter((_, i) => i !== index))
+  function removePhoto(i: number) {
+    setPhotos(prev => prev.filter((_, idx) => idx !== i))
+    setPhotoPreviews(prev => prev.filter((_, idx) => idx !== i))
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
-
     startTransition(async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-
       const photoUrls: string[] = []
       for (const file of photos) {
         const ext = file.name.split('.').pop() ?? 'jpg'
@@ -121,175 +128,249 @@ export default function NewDiaryPage() {
           photoUrls.push(data.publicUrl)
         }
       }
-
       formData.set('photos', JSON.stringify(photoUrls))
       await createDiaryEntry(formData)
     })
   }
 
   return (
-    <div style={{ padding: '56px 20px 32px' }}>
+    <div style={{ padding: '56px 20px 40px' }}>
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-8">
-        <button
-          type="button"
-          onClick={() => router.back()}
+        <button onClick={() => router.back()}
           className="flex items-center justify-center font-unbounded font-black text-white"
           style={{ width: 40, height: 40, border: '1.5px solid rgba(255,255,255,.3)', fontSize: 16 }}
-        >
-          ←
-        </button>
-        <span className="font-unbounded font-black text-white" style={{ fontSize: 14, letterSpacing: '.06em' }}>
-          NEW LOG
-        </span>
+        >←</button>
+        <span className="font-unbounded font-black text-white" style={{ fontSize: 14, letterSpacing: '.06em' }}>NEW LOG</span>
         <div style={{ width: 40 }} />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
 
-        {/* ── 티켓 스캔 ── */}
+        {/* ── 티켓 스캔 (티켓 모양) ── */}
         <div>
-          <p className="font-unbounded font-black" style={{ ...labelStyle }}>TICKET SCAN</p>
-          {ticketPreview ? (
-            <div className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ticketPreview} alt="티켓" className="w-full object-contain" style={{ maxHeight: 180, background: 'rgba(255,255,255,.06)' }} />
-              <button
-                type="button"
-                onClick={() => { setTicketFile(null); setTicketPreview(null) }}
-                className="absolute top-2 right-2 flex items-center justify-center font-unbounded font-black"
-                style={{ width: 24, height: 24, background: 'rgba(0,0,0,.7)', color: '#fff', fontSize: 10 }}
-              >✕</button>
+          <span style={label9}>TICKET SCAN</span>
+          <div
+            style={{
+              WebkitMask: `
+                radial-gradient(circle at 0 50%, transparent 12px, #000 12.5px) left/51% 100% no-repeat,
+                radial-gradient(circle at 100% 50%, transparent 12px, #000 12.5px) right/51% 100% no-repeat
+              `,
+              mask: `
+                radial-gradient(circle at 0 50%, transparent 12px, #000 12.5px) left/51% 100% no-repeat,
+                radial-gradient(circle at 100% 50%, transparent 12px, #000 12.5px) right/51% 100% no-repeat
+              `,
+              background: 'rgba(255,255,255,.07)',
+            }}
+          >
+            <div style={{ padding: '20px 28px' }}>
+              {/* 티켓 상단 헤더줄 */}
+              <div className="flex justify-between items-center" style={{ marginBottom: 14 }}>
+                <span className="font-unbounded font-black" style={{ fontSize: 8, letterSpacing: '.14em', color: '#C9C3F5' }}>LCK · TICKET</span>
+                <span style={{ fontSize: 8, color: 'rgba(255,255,255,.3)', letterSpacing: '.08em' }}>AUTO OCR</span>
+              </div>
+
+              {/* 스캔 영역 */}
+              {ticketPreview ? (
+                <div className="relative" style={{ marginBottom: 14 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ticketPreview} alt="티켓" style={{ width: '100%', maxHeight: 160, objectFit: 'contain', background: 'rgba(255,255,255,.04)' }} />
+                  <button type="button" onClick={() => { setTicketFile(null); setTicketPreview(null) }}
+                    className="absolute top-2 right-2 flex items-center justify-center font-unbounded font-black"
+                    style={{ width: 22, height: 22, background: 'rgba(0,0,0,.8)', color: '#fff', fontSize: 9 }}
+                  >✕</button>
+                </div>
+              ) : (
+                <div style={{ border: '1px dashed rgba(255,255,255,.22)', padding: '20px 12px', marginBottom: 14 }}>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => ticketCameraRef.current?.click()}
+                      className="flex-1 flex flex-col items-center gap-1.5 font-unbounded font-black"
+                      style={{ color: '#B9B2F5', fontSize: 9, letterSpacing: '.1em', paddingTop: 4, paddingBottom: 4 }}
+                    >
+                      <CameraIcon /><span>CAMERA</span>
+                    </button>
+                    <div style={{ width: 1, background: 'rgba(255,255,255,.12)', alignSelf: 'stretch' }} />
+                    <button type="button" onClick={() => ticketInputRef.current?.click()}
+                      className="flex-1 flex flex-col items-center gap-1.5 font-unbounded font-black"
+                      style={{ color: '#B9B2F5', fontSize: 9, letterSpacing: '.1em', paddingTop: 4, paddingBottom: 4 }}
+                    >
+                      <GalleryIcon /><span>GALLERY</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 티켓 하단 장식줄 */}
+              <div className="flex flex-col gap-[5px]">
+                {[100, 60, 80, 45].map((w, i) => (
+                  <div key={i} style={{ height: 2, width: `${w}%`, background: 'rgba(255,255,255,.1)' }} />
+                ))}
+              </div>
             </div>
-          ) : (
-            <div className="flex gap-2">
-              <button type="button" onClick={() => ticketCameraRef.current?.click()}
-                className="flex-1 flex flex-col items-center gap-2 font-unbounded font-black"
-                style={{ border: '1px dashed rgba(255,255,255,.25)', padding: '20px 0', color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
-              >
-                <CameraIcon />CAMERA
-              </button>
-              <button type="button" onClick={() => ticketInputRef.current?.click()}
-                className="flex-1 flex flex-col items-center gap-2 font-unbounded font-black"
-                style={{ border: '1px dashed rgba(255,255,255,.25)', padding: '20px 0', color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
-              >
-                <GalleryIcon />GALLERY
-              </button>
-            </div>
-          )}
+          </div>
+
           <input ref={ticketCameraRef} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={e => e.target.files?.[0] && handleTicketFile(e.target.files[0])} />
           <input ref={ticketInputRef} type="file" accept="image/*" className="hidden"
             onChange={e => e.target.files?.[0] && handleTicketFile(e.target.files[0])} />
+
           {ticketFile && (
             <button type="button" onClick={handleOcr} disabled={ocrLoading}
-              className="w-full font-unbounded font-black mt-3"
-              style={{ background: '#FFFFFF', color: '#0B0B0F', fontSize: 12, letterSpacing: '.08em', height: 44, opacity: ocrLoading ? .5 : 1 }}
+              className="w-full font-unbounded font-black mt-2"
+              style={{ background: '#C9C3F5', color: '#1A1438', fontSize: 11, letterSpacing: '.1em', height: 44, opacity: ocrLoading ? .5 : 1 }}
             >
               {ocrLoading ? 'SCANNING...' : 'AUTO SCAN'}
             </button>
           )}
         </div>
 
-        {/* ── 경기 정보 ── */}
-        <div className="space-y-4">
-          <p className="font-unbounded font-black" style={{ ...labelStyle }}>MATCH INFO</p>
-
-          <div>
-            <label style={{ ...labelStyle, fontSize: 9 }}>DATE <span style={{ color: '#C9C3F5' }}>*</span></label>
+        {/* ── 날짜 (커스텀 디스플레이) ── */}
+        <div>
+          <span style={label9}>DATE <span style={{ color: '#C9C3F5' }}>✱</span></span>
+          <div style={{ position: 'relative' }}>
+            <div style={{ background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.2)', padding: '18px 20px' }}>
+              {matchDate ? (
+                <div className="flex items-end gap-4">
+                  <div>
+                    <span className="font-unbounded font-black" style={{ fontSize: 36, color: '#FFFFFF', lineHeight: 1 }}>{day}</span>
+                    <span style={{ fontSize: 8, letterSpacing: '.1em', color: '#B9B2F5', display: 'block', marginTop: 6 }}>DAY</span>
+                  </div>
+                  <span style={{ fontSize: 20, color: 'rgba(255,255,255,.25)', marginBottom: 16 }}>·</span>
+                  <div>
+                    <span className="font-unbounded font-black" style={{ fontSize: 22, color: '#C9C3F5', lineHeight: 1 }}>{month}</span>
+                    <span style={{ fontSize: 8, letterSpacing: '.1em', color: '#B9B2F5', display: 'block', marginTop: 6 }}>MON</span>
+                  </div>
+                  <span style={{ fontSize: 20, color: 'rgba(255,255,255,.25)', marginBottom: 16 }}>·</span>
+                  <div>
+                    <span className="font-unbounded font-black" style={{ fontSize: 22, color: '#C9C3F5', lineHeight: 1 }}>{year}</span>
+                    <span style={{ fontSize: 8, letterSpacing: '.1em', color: '#B9B2F5', display: 'block', marginTop: 6 }}>YEAR</span>
+                  </div>
+                </div>
+              ) : (
+                <span className="font-noto" style={{ fontSize: 14, color: 'rgba(255,255,255,.25)' }}>날짜를 선택하세요</span>
+              )}
+            </div>
             <input type="date" name="match_date" required value={matchDate}
               onChange={e => setMatchDate(e.target.value)}
-              style={{ ...inputStyle, colorScheme: 'dark' }}
+              style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }}
             />
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label style={{ ...labelStyle, fontSize: 9 }}>HOME <span style={{ color: '#C9C3F5' }}>*</span></label>
-              <select name="home_team" required value={homeTeam}
-                onChange={e => handleHomeTeamChange(e.target.value)}
-                style={{ ...inputStyle }}
-              >
-                <option value="" disabled style={{ background: '#1A1438' }}>선택</option>
-                {LCK_TEAMS.map(t => <option key={t} value={t} style={{ background: '#1A1438' }}>{t}</option>)}
-              </select>
-            </div>
-            <div>
-              <label style={{ ...labelStyle, fontSize: 9 }}>AWAY <span style={{ color: '#C9C3F5' }}>*</span></label>
-              <select name="away_team" required value={awayTeam}
-                onChange={e => { setAwayTeam(e.target.value); setCheeringTeam('') }}
-                style={{ ...inputStyle }}
-              >
-                <option value="" disabled style={{ background: '#1A1438' }}>선택</option>
-                {awayTeamOptions.map(t => <option key={t} value={t} style={{ background: '#1A1438' }}>{t}</option>)}
-              </select>
-            </div>
+        {/* ── 팀 선택 ── */}
+        <div>
+          <span style={label9}>HOME TEAM <span style={{ color: '#C9C3F5' }}>✱</span></span>
+          <div className="grid grid-cols-5 gap-1.5" style={{ marginBottom: 20 }}>
+            {TEAMS.map(({ short, full }) => (
+              <button key={full} type="button" onClick={() => handleHomeTeamChange(full)}
+                className="font-unbounded font-black"
+                style={{
+                  height: 44, fontSize: 10, letterSpacing: '.04em',
+                  background: homeTeam === full ? '#C9C3F5' : 'rgba(255,255,255,.07)',
+                  color: homeTeam === full ? '#1A1438' : '#FFFFFF',
+                  border: homeTeam === full ? 'none' : '1px solid rgba(255,255,255,.18)',
+                }}
+              >{short}</button>
+            ))}
           </div>
+          <input type="hidden" name="home_team" value={homeTeam} required />
 
-          {cheeringOptions.length > 0 && (
-            <div>
-              <label style={{ ...labelStyle, fontSize: 9 }}>CHEERING FOR</label>
-              <div className="flex gap-2">
-                {cheeringOptions.map(t => (
-                  <button key={t} type="button"
-                    onClick={() => setCheeringTeam(t === cheeringTeam ? '' : t)}
+          <span style={label9}>AWAY TEAM <span style={{ color: '#C9C3F5' }}>✱</span></span>
+          <div className="grid grid-cols-5 gap-1.5">
+            {TEAMS.map(({ short, full }) => {
+              const disabled = full === homeTeam
+              const selected = awayTeam === full
+              return (
+                <button key={full} type="button"
+                  onClick={() => { if (!disabled) { setAwayTeam(full); setCheeringTeam('') } }}
+                  className="font-unbounded font-black"
+                  style={{
+                    height: 44, fontSize: 10, letterSpacing: '.04em',
+                    background: selected ? '#C9C3F5' : 'rgba(255,255,255,.07)',
+                    color: selected ? '#1A1438' : disabled ? 'rgba(255,255,255,.2)' : '#FFFFFF',
+                    border: selected ? 'none' : '1px solid rgba(255,255,255,.18)',
+                    opacity: disabled ? .35 : 1,
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                  }}
+                >{short}</button>
+              )
+            })}
+          </div>
+          <input type="hidden" name="away_team" value={awayTeam} required />
+        </div>
+
+        {/* 응원팀 */}
+        {cheeringOptions.length > 0 && (
+          <div>
+            <span style={label9}>CHEERING FOR</span>
+            <div className="flex gap-2">
+              {cheeringOptions.map(full => {
+                const short = TEAMS.find(t => t.full === full)?.short ?? full
+                return (
+                  <button key={full} type="button"
+                    onClick={() => setCheeringTeam(full === cheeringTeam ? '' : full)}
                     className="flex-1 font-unbounded font-black"
                     style={{
-                      height: 44, fontSize: 11, letterSpacing: '.04em',
-                      border: cheeringTeam === t ? 'none' : '1px solid rgba(255,255,255,.25)',
-                      background: cheeringTeam === t ? '#C9C3F5' : 'transparent',
-                      color: cheeringTeam === t ? '#1A1438' : '#FFFFFF',
+                      height: 48, fontSize: 12, letterSpacing: '.06em',
+                      background: cheeringTeam === full ? '#C9C3F5' : 'transparent',
+                      color: cheeringTeam === full ? '#1A1438' : '#FFFFFF',
+                      border: cheeringTeam === full ? 'none' : '1px solid rgba(255,255,255,.25)',
                     }}
-                  >{t}</button>
-                ))}
-              </div>
-              <input type="hidden" name="cheering_team" value={cheeringTeam} />
+                  >{short}</button>
+                )
+              })}
             </div>
-          )}
-        </div>
+            <input type="hidden" name="cheering_team" value={cheeringTeam} />
+          </div>
+        )}
 
         {/* ── 경기장 / 좌석 ── */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label style={{ ...labelStyle, fontSize: 9 }}>VENUE</label>
+            <label style={label9}>VENUE</label>
             <input type="text" name="venue" placeholder="예) 롤파크" value={venue}
               onChange={e => setVenue(e.target.value)}
-              style={{ ...inputStyle }} className="placeholder:text-white/25"
+              style={darkInput} className="placeholder:text-white/25"
             />
           </div>
           <div>
-            <label style={{ ...labelStyle, fontSize: 9 }}>SEAT</label>
-            <input type="text" name="seat" placeholder="예) A구역 1열" value={seat}
+            <label style={label9}>SEAT</label>
+            <input type="text" name="seat" placeholder="예) A1열" value={seat}
               onChange={e => setSeat(e.target.value)}
-              style={{ ...inputStyle }} className="placeholder:text-white/25"
+              style={darkInput} className="placeholder:text-white/25"
             />
           </div>
         </div>
 
-        {/* ── 경기 결과 ── */}
+        {/* ── 결과 ── */}
         <div>
-          <p className="font-unbounded font-black" style={{ ...labelStyle }}>RESULT</p>
+          <span style={label9}>RESULT</span>
           <div className="grid grid-cols-2 gap-2">
-            {(['win', 'lose'] as const).map(v => (
-              <button key={v} type="button" onClick={() => setResult(v)}
-                className="font-unbounded font-black"
-                style={{
-                  height: 52, fontSize: 14, letterSpacing: '.08em',
-                  background: result === v ? (v === 'win' ? '#C9C3F5' : '#FF7A7A') : 'transparent',
-                  color: result === v ? '#1A1438' : 'rgba(255,255,255,.4)',
-                  border: result === v ? 'none' : '1px solid rgba(255,255,255,.2)',
-                }}
-              >
-                {v === 'win' ? 'WIN' : 'LOSE'}
-              </button>
-            ))}
+            <button type="button" onClick={() => setResult('win')}
+              className="font-unbounded font-black"
+              style={{
+                height: 56, fontSize: 16, letterSpacing: '.1em',
+                background: result === 'win' ? '#C9C3F5' : 'transparent',
+                color: result === 'win' ? '#1A1438' : 'rgba(255,255,255,.35)',
+                border: result === 'win' ? 'none' : '1px solid rgba(255,255,255,.2)',
+              }}
+            >WIN</button>
+            <button type="button" onClick={() => setResult('lose')}
+              className="font-unbounded font-black"
+              style={{
+                height: 56, fontSize: 16, letterSpacing: '.1em',
+                background: result === 'lose' ? '#C8102E' : 'transparent',
+                color: result === 'lose' ? '#FFFFFF' : 'rgba(255,255,255,.35)',
+                border: result === 'lose' ? 'none' : '1px solid rgba(255,255,255,.2)',
+              }}
+            >LOSE</button>
           </div>
           <input type="hidden" name="result" value={result} />
         </div>
 
         {/* ── 사진 ── */}
         <div>
-          <p className="font-unbounded font-black" style={{ ...labelStyle }}>PHOTOS</p>
+          <span style={label9}>PHOTOS</span>
           {photoPreviews.length > 0 && (
             <div className="grid grid-cols-3 gap-1 mb-3">
               {photoPreviews.map((src, i) => (
@@ -298,25 +379,22 @@ export default function NewDiaryPage() {
                   <img src={src} alt="" className="w-full h-full object-cover" />
                   <button type="button" onClick={() => removePhoto(i)}
                     className="absolute top-1 right-1 flex items-center justify-center font-unbounded font-black"
-                    style={{ width: 20, height: 20, background: 'rgba(0,0,0,.7)', color: '#fff', fontSize: 9 }}
+                    style={{ width: 20, height: 20, background: 'rgba(0,0,0,.8)', color: '#fff', fontSize: 9 }}
                   >✕</button>
                 </div>
               ))}
             </div>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={() => photoCameraRef.current?.click()}
-              className="flex-1 flex items-center justify-center gap-2 font-unbounded font-black"
-              style={{ border: '1px dashed rgba(255,255,255,.25)', height: 44, color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
-            >
-              <CameraIcon size={16} />CAMERA
-            </button>
-            <button type="button" onClick={() => photoInputRef.current?.click()}
-              className="flex-1 flex items-center justify-center gap-2 font-unbounded font-black"
-              style={{ border: '1px dashed rgba(255,255,255,.25)', height: 44, color: '#B9B2F5', fontSize: 10, letterSpacing: '.08em' }}
-            >
-              <GalleryIcon size={16} />ADD
-            </button>
+            {[
+              { ref: photoCameraRef, capture: true, label: 'CAMERA', icon: <CameraIcon size={16} /> },
+              { ref: photoInputRef,  capture: false, label: 'ADD',    icon: <GalleryIcon size={16} /> },
+            ].map(({ ref, capture, label, icon }) => (
+              <button key={label} type="button" onClick={() => ref.current?.click()}
+                className="flex-1 flex items-center justify-center gap-2 font-unbounded font-black"
+                style={{ border: '1px dashed rgba(255,255,255,.25)', height: 44, color: '#B9B2F5', fontSize: 10, letterSpacing: '.1em' }}
+              >{icon}{label}</button>
+            ))}
           </div>
           <input ref={photoCameraRef} type="file" accept="image/*" capture="environment" multiple className="hidden"
             onChange={e => e.target.files && handlePhotosAdd(e.target.files)} />
@@ -324,89 +402,76 @@ export default function NewDiaryPage() {
             onChange={e => e.target.files && handlePhotosAdd(e.target.files)} />
         </div>
 
-        {/* ── 세트별 평가 ── */}
+        {/* ── 세트별 평가 (토글) ── */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <p className="font-unbounded font-black" style={{ ...labelStyle, marginBottom: 0 }}>SET REVIEW</p>
+          <div className="flex items-center justify-between" style={{ marginBottom: setEnabled ? 16 : 0 }}>
+            <span style={label9} className="!mb-0">SET REVIEW</span>
             <div className="flex items-center gap-3">
               {setEnabled && (
                 <>
                   <button type="button" onClick={() => setTotalSets(n => Math.max(1, n - 1))}
-                    className="font-unbounded font-black text-white/50"
-                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', fontSize: 16 }}
+                    className="font-unbounded font-black"
+                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', color: 'rgba(255,255,255,.5)', fontSize: 16 }}
                   >−</button>
-                  <span className="font-unbounded font-black" style={{ fontSize: 11, color: '#C9C3F5' }}>{totalSets}SET</span>
+                  <span className="font-unbounded font-black" style={{ fontSize: 11, color: '#C9C3F5', minWidth: 36, textAlign: 'center' }}>{totalSets}SET</span>
                   <button type="button" onClick={() => setTotalSets(n => Math.min(5, n + 1))}
-                    className="font-unbounded font-black text-white/50"
-                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', fontSize: 16 }}
+                    className="font-unbounded font-black"
+                    style={{ width: 28, height: 28, border: '1px solid rgba(255,255,255,.2)', color: 'rgba(255,255,255,.5)', fontSize: 16 }}
                   >+</button>
                 </>
               )}
-              {/* 토글 */}
               <button type="button" onClick={() => setSetEnabled(v => !v)}
                 style={{
-                  width: 44, height: 24,
-                  background: setEnabled ? '#C9C3F5' : 'rgba(255,255,255,.15)',
-                  borderRadius: 999,
-                  position: 'relative',
-                  transition: 'background .2s',
-                  flexShrink: 0,
+                  width: 44, height: 24, borderRadius: 999,
+                  background: setEnabled ? '#C9C3F5' : 'rgba(255,255,255,.18)',
+                  position: 'relative', transition: 'background .2s', flexShrink: 0,
                 }}
               >
                 <span style={{
-                  position: 'absolute',
-                  top: 3, left: setEnabled ? 23 : 3,
-                  width: 18, height: 18,
+                  position: 'absolute', top: 3,
+                  left: setEnabled ? 23 : 3,
+                  width: 18, height: 18, borderRadius: '50%',
                   background: setEnabled ? '#1A1438' : '#FFFFFF',
-                  borderRadius: '50%',
                   transition: 'left .2s',
                 }} />
               </button>
             </div>
           </div>
-
-          {Array.from({ length: 5 }, (_, i) => i + 1).map(n => (
+          {[1,2,3,4,5].map(n =>
             setEnabled && n <= totalSets ? (
-              <div key={n} className="mb-3">
-                <label style={{ ...labelStyle, fontSize: 9 }}>SET {n}</label>
-                <textarea name={`set${n}_review`} rows={2}
-                  placeholder={`${n}세트 메모`}
-                  style={{ ...inputStyle, resize: 'none' }}
-                  className="placeholder:text-white/25"
+              <div key={n} style={{ marginBottom: 12 }}>
+                <label style={{ ...label9, fontSize: 8 }}>SET {n}</label>
+                <textarea name={`set${n}_review`} rows={2} placeholder={`${n}세트 메모`}
+                  style={{ ...darkInput, resize: 'none' }} className="placeholder:text-white/25"
                 />
               </div>
             ) : (
               <input key={n} type="hidden" name={`set${n}_review`} value="" />
             )
-          ))}
+          )}
         </div>
 
-        {/* ── 전체 후기 ── */}
+        {/* ── 후기 ── */}
         <div>
-          <label className="font-unbounded font-black" style={{ ...labelStyle }}>REVIEW</label>
-          <textarea name="review" rows={4}
-            placeholder="오늘 직관 어땠나요?"
-            style={{ ...inputStyle, resize: 'none' }}
-            className="placeholder:text-white/25"
+          <label style={label9}>REVIEW</label>
+          <textarea name="review" rows={4} placeholder="오늘 직관 어땠나요?"
+            style={{ ...darkInput, resize: 'none' }} className="placeholder:text-white/25"
           />
         </div>
 
-        {/* ── 나만의 MVP ── */}
+        {/* ── MVP ── */}
         <div>
-          <label className="font-unbounded font-black" style={{ ...labelStyle }}>MY MVP</label>
+          <label style={label9}>MY MVP</label>
           <input type="text" name="my_mvp" placeholder="오늘의 MVP는?"
-            style={{ ...inputStyle }}
-            className="placeholder:text-white/25"
+            style={darkInput} className="placeholder:text-white/25"
           />
         </div>
 
         {/* ── 저장 ── */}
         <button type="submit" disabled={isPending}
           className="w-full font-unbounded font-black"
-          style={{ background: '#FFFFFF', color: '#0B0B0F', fontSize: 13, letterSpacing: '.08em', height: 56, opacity: isPending ? .5 : 1 }}
-        >
-          {isPending ? 'SAVING...' : 'SAVE'}
-        </button>
+          style={{ background: '#FFFFFF', color: '#0B0B0F', fontSize: 13, letterSpacing: '.1em', height: 56, opacity: isPending ? .5 : 1 }}
+        >{isPending ? 'SAVING...' : 'SAVE'}</button>
       </form>
     </div>
   )

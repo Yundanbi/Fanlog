@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // 로그인 필요 경로 — 비로그인 시 /login으로 리다이렉트
-const PROTECTED_PATHS = ['/home', '/diary', '/scan', '/stats', '/mypage']
+const PROTECTED_PATHS = ['/home', '/diary', '/scan', '/stats', '/mypage', '/onboarding']
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
